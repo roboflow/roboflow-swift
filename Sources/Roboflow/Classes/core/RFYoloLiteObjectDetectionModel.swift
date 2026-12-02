@@ -59,7 +59,7 @@ public class RFYoloLiteObjectDetectionModel: RFObjectDetectionModel {
     /// We filter to non-zero observations and use the per-class label
     /// confidence (in [0, 1]) rather than the observation-level confidence
     /// which VNCoreML computes as a sum of per-class probabilities.
-    public override func detect(pixelBuffer buffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
+    override func runDetection(pixelBuffer buffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
         guard let coreMLRequest = self.coreMLRequest else {
             completion(nil, NSError(domain: "RFYoloLiteObjectDetectionModel", code: 1,
                                     userInfo: [NSLocalizedDescriptionKey: "VNCoreML model initialization failed."]))

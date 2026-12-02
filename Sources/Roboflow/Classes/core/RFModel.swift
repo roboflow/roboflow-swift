@@ -35,6 +35,9 @@ public class RFModel: NSObject {
     var maxObjects: Float = 20
     var maskProcessingMode: ProcessingMode = .balanced
     var maskMaxNumberPoints: Int = 500
+    var usageReporter: UsageReporter?
+    var resourceId = ""
+    var modelType = ""
 
     //Configure the parameters for the model
     public func configure(threshold: Double = 0.5, overlap: Double = 0.5, maxObjects: Float = 20, processingMode: ProcessingMode = .balanced, maxNumberPoints: Int = 500) {
@@ -55,6 +58,16 @@ public class RFModel: NSObject {
     }
     
     public func detect(pixelBuffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
+        let start = Date()
+        runDetection(pixelBuffer: pixelBuffer) { [weak self] predictions, error in
+            if error == nil, let self = self {
+                self.usageReporter?.record(resourceId: self.resourceId, modelType: self.modelType, executionDuration: Date().timeIntervalSince(start))
+            }
+            completion(predictions, error)
+        }
+    }
+
+    func runDetection(pixelBuffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
         completion(nil, NSError(domain: "RFModel", code: -1, userInfo: [NSLocalizedDescriptionKey: "Error loading model"]))
     }
  
