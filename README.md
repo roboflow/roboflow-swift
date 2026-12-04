@@ -40,6 +40,30 @@ rf.load(model: model, modelVersion: modelVersion) { [self] model, error, modelNa
 }
 ```
 
+### Shipping a Model Inside Your App
+
+If your app bundles the CoreML model instead of downloading it, load it with `loadBundled`. Pass the Roboflow model ID and version the file came from, so usage is attributed to the right model.
+
+```
+let url = Bundle.main.url(forResource: "my-model-3", withExtension: "mlmodelc")!
+let (model, error) = rf.loadBundled(model: "my-model", modelVersion: 3, modelURL: url, modelType: "yolov11s", classes: ["widget"])
+```
+
+For a classification model, also pass the contents of the version's `environment.json` as `environment:`, since it says whether the model is multi-label (`MULTICLASS`).
+
+### Usage Reporting and API Key Warnings
+
+The SDK reports on-device usage to Roboflow. It never sends images or predictions. Each report covers one model over about a minute and contains:
+
+- the model ID and version, model type, number of inferences and their total run time
+- start and end time, and a random ID for the app session
+- the device identifier (the same one the model check-in sends: `identifierForVendor` on iOS)
+- the app's bundle ID, version and build, the OS version and the device model
+
+Reports are sent about once a minute and when the app goes to the background or quits. Unsent reports are kept on the device (up to 500, oldest dropped first) and retried with exponential backoff, from 1 minute up to 1 hour. Your API key is not stored with them.
+
+If Roboflow rejects your API key, the SDK logs an error once (subsystem `com.roboflow.sdk`). Cached and bundled models keep running; model updates fail and usage reports wait on the device until the key is fixed.
+
 
 
 ## Running Inference ## 

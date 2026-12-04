@@ -15,6 +15,14 @@ public enum ProcessingMode {
     case performance // use half model resolution
 }
 
+struct UsageContext {
+    let apiKey: String
+    let apiURL: String
+    let deviceID: String
+    let resourceId: String
+    let modelType: String
+}
+
 //Creates an instance of an ML model that's hosted on Roboflow
 public class RFModel: NSObject {
 
@@ -35,6 +43,8 @@ public class RFModel: NSObject {
     var maxObjects: Float = 20
     var maskProcessingMode: ProcessingMode = .balanced
     var maskMaxNumberPoints: Int = 500
+    var usageReporter: UsageReporter?
+    var usageContext: UsageContext?
 
     //Configure the parameters for the model
     public func configure(threshold: Double = 0.5, overlap: Double = 0.5, maxObjects: Float = 20, processingMode: ProcessingMode = .balanced, maxNumberPoints: Int = 500) {
@@ -55,6 +65,16 @@ public class RFModel: NSObject {
     }
     
     public func detect(pixelBuffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
+        let start = Date()
+        runDetection(pixelBuffer: pixelBuffer) { [weak self] predictions, error in
+            if error == nil, let self = self, let context = self.usageContext {
+                self.usageReporter?.record(apiKey: context.apiKey, apiURL: context.apiURL, deviceID: context.deviceID, resourceId: context.resourceId, modelType: context.modelType, executionDuration: Date().timeIntervalSince(start))
+            }
+            completion(predictions, error)
+        }
+    }
+
+    func runDetection(pixelBuffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
         completion(nil, NSError(domain: "RFModel", code: -1, userInfo: [NSLocalizedDescriptionKey: "Error loading model"]))
     }
  

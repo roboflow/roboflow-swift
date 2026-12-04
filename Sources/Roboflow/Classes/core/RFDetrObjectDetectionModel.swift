@@ -59,7 +59,7 @@ public class RFDetrObjectDetectionModel: RFObjectDetectionModel {
     }
 
     /// Run image through RFDetr model and return object detection predictions
-    public override func detect(pixelBuffer buffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
+    override func runDetection(pixelBuffer buffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
         
         // Try VNCoreML approach first (macOS 10.15+ / iOS 13.0+)
         if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 6.0, *) {

@@ -29,7 +29,7 @@ public class RFDetrInstanceSegmentationModel: RFDetrObjectDetectionModel {
     // Loading is identical to RF-DETR detection (same RFDetr wrapper, same
     // VNCoreMLRequest setup) — the extra `masks` output is just read at detect time.
 
-    public override func detect(pixelBuffer buffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
+    override func runDetection(pixelBuffer buffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
         guard #available(macOS 13.0, iOS 16.0, *) else {
             completion(nil, UnsupportedOSError())
             return

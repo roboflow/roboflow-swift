@@ -50,7 +50,7 @@ public class RFClassificationModel: RFModel {
     }
     
     //Run image through model and return Classification predictions
-    public override func detect(pixelBuffer buffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
+    override func runDetection(pixelBuffer buffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
         guard let mlModel = self.mlModel else {
             completion(nil, NSError(domain: "RFClassificationModel", code: 1, userInfo: [NSLocalizedDescriptionKey: "Model initialization failed."]))
             return
