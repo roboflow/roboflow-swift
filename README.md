@@ -57,7 +57,7 @@ The SDK reports on-device usage to Roboflow. It never sends images or prediction
 
 - the model ID and version, model type, number of inferences and their total run time
 - start and end time, and a random ID for the app session
-- a hash of the device identifier (the raw identifier is not sent)
+- the device identifier (the same one the model check-in sends: `identifierForVendor` on iOS)
 - the app's bundle ID, version and build, the OS version and the device model
 
 Reports are sent about once a minute and when the app goes to the background or quits. Unsent reports are kept on the device (up to 500, oldest dropped first) and retried with exponential backoff, from 1 minute up to 1 hour. Your API key is not stored with them.

@@ -63,7 +63,7 @@ struct UsageRow: Codable, Equatable {
     let keyHash: String
     let resourceId: String
     let modelType: String
-    let deviceHash: String
+    let deviceID: String
     let sessionID: String
     let frames: Int
     let executionDuration: Double
@@ -98,7 +98,7 @@ struct UsageRow: Codable, Equatable {
             "timestamp_start": startNanos,
             "timestamp_stop": stopNanos,
             "exec_session_id": sessionID,
-            "hostname": deviceHash,
+            "hostname": deviceID,
             "inference_version": SDK_VERSION,
             "hosted": false,
             "fps": 0,
@@ -130,7 +130,7 @@ final class UsageReporter {
         var start: Date
         var stop: Date
         var modelType: String
-        var deviceHash: String
+        var deviceID: String
     }
 
     enum SendOutcome: Equatable {
@@ -184,7 +184,7 @@ final class UsageReporter {
             let keyHash = sha256Hex(apiKey)
             self.apiKeysByHash[keyHash] = apiKey
             let key = BucketKey(apiURL: apiURL, keyHash: keyHash, resourceId: resourceId)
-            var bucket = self.buckets[key] ?? Bucket(start: timestamp, stop: timestamp, modelType: modelType, deviceHash: String(sha256Hex(deviceID).prefix(16)))
+            var bucket = self.buckets[key] ?? Bucket(start: timestamp, stop: timestamp, modelType: modelType, deviceID: deviceID)
             bucket.frames += 1
             bucket.executionDuration += executionDuration
             bucket.stop = timestamp
@@ -282,7 +282,7 @@ final class UsageReporter {
             keyHash: key.keyHash,
             resourceId: key.resourceId,
             modelType: bucket.modelType,
-            deviceHash: bucket.deviceHash,
+            deviceID: bucket.deviceID,
             sessionID: sessionID,
             frames: bucket.frames,
             executionDuration: bucket.executionDuration,

@@ -115,9 +115,7 @@ final class UsageReporterTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(row["execution_duration"] as? Double), 0.2, accuracy: 0.0001)
         let start = try XCTUnwrap(row["timestamp_start"] as? Int64)
         XCTAssertEqual(Double(start), clock.date.timeIntervalSince1970 * 1e9, accuracy: 1e6, "timestamps are Unix nanoseconds")
-        let hostname = try XCTUnwrap(row["hostname"] as? String)
-        XCTAssertNotEqual(hostname, "device-1", "the raw device ID is not sent")
-        XCTAssertEqual(hostname.count, 16)
+        XCTAssertEqual(row["hostname"] as? String, "device-1", "matches the device ID the model check-in sends")
         XCTAssertTrue(reporter.loadUnsent().isEmpty)
     }
 
