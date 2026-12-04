@@ -156,44 +156,33 @@ An example app can be found [here](https://github.com/roboflow/roboflow-swift-ex
 
 
 
-## Installation 
+## Installation
 
-You can install the SDK either via Swift Package Manager or Cocoapods. 
+Install the SDK with Swift Package Manager. CocoaPods Trunk stopped accepting new versions on December 2, 2026, so the latest version on CocoaPods is 1.2.7; newer versions install from this repository.
 
 
 
 #### Swift Package Manager ####
 
-The [Swift Package Manager](https://swift.org/package-manager/) is a tool for automating the distribution of Swift code and is integrated into the `swift` compiler.
+In Xcode, go to File -> Add Package Dependencies... and add `https://github.com/roboflow/roboflow-swift`.
 
-To install the Roboflow Swift SDK package into your packages, add a reference to the Roboflow Swift SDK and a targeting release version in the dependencies section in `Package.swift` file:
+Or add it to the dependencies in your `Package.swift`:
 
 ```
-import PackageDescription
-
-let package = Package(
-    name: "YOUR_PROJECT_NAME",
-    products: [],
-    dependencies: [
-        .package(url: "https://github.com/roboflow/swift-sdk", from: "1.0.0")
-    ]
-)
+dependencies: [
+    .package(url: "https://github.com/roboflow/roboflow-swift", from: "1.3.0")
+]
 ```
 
-To install the package via Xcode
-
-- Go to File -> Swift Packages -> Add Package Dependency...
-- Then add https://github.com/roboflow/swift-sdk
 
 
+#### CocoaPods ####
 
-#### Cocoapods ####
+Point your Podfile at a release tag in this repository, then run `pod install`:
 
-To install with Cocoapods, make sure you have Cocoapods already installed and added to your project, and then run `pod Roboflow` to your podfile: 
-
-Then, run `pod install` in the root directory of your project. 
-
-If you've previously installed the Roboflow SDK via Cocoapods, you'll need to update your podfile to have an entry of `pod Roboflow`. 
+```
+pod 'Roboflow', :git => 'https://github.com/roboflow/roboflow-swift.git', :tag => '1.3.0'
+```
 
 
 
@@ -220,11 +209,6 @@ Test images are located in `Tests/assets/` and the tests automatically download 
 
 ## Publishing a New Version
 
-To publish a new version to CocoaPods:
-
-1. Update the version number in `Roboflow.podspec`
-2. Issue a pull request and merge to the `main` branch
-3. The GitHub Action will automatically:
-   - Validate the podspec
-   - Create and push a git tag for the version
-   - Publish to CocoaPods trunk
+1. Update the version in `Roboflow.podspec` and `SDK_VERSION` in `Sources/Roboflow/Classes/Utils/UsageReporter.swift` (a test checks they match)
+2. Open a pull request and merge it to `main`
+3. The Release workflow creates the git tag and the GitHub release for that version
