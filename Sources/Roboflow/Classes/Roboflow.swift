@@ -14,7 +14,7 @@ public class RoboflowMobile: NSObject {
     
     var apiKey: String!
     var deviceID: String!
-    var usageReporter: UsageReporter!
+    var usageReporter: UsageReporter = .shared
     private var retries = 2
     private var apiURL: String!
 
@@ -39,19 +39,19 @@ public class RoboflowMobile: NSObject {
         // Fallback for other platforms - generate a UUID
         self.deviceID = UUID().uuidString
         #endif
-        self.usageReporter = UsageReporter(apiKey: apiKey, apiURL: apiURL, deviceID: self.deviceID)
     }
 
     private func attachUsageReporting(_ modelObject: RFModel, modelName: String, modelVersion: Int, modelType: String) {
         modelObject.usageReporter = usageReporter
-        modelObject.resourceId = "\(modelName)/\(modelVersion)"
-        modelObject.modelType = modelType
+        modelObject.usageContext = UsageContext(apiKey: apiKey, apiURL: apiURL, deviceID: deviceID, resourceId: "\(modelName)/\(modelVersion)", modelType: modelType)
     }
 
     /// Load a CoreML model that ships inside the app instead of downloading it from Roboflow.
     /// `modelURL` may point at a compiled `.mlmodelc` (what Xcode puts in the app bundle) or at an
     /// uncompiled `.mlmodel` / `.mlpackage`, which is compiled on the calling thread.
     /// The model still checks in with Roboflow and reports usage, like a downloaded model.
+    /// `colors` and `environment` take what a downloaded model gets from Roboflow: pass the
+    /// version's `environment.json` contents for classification models (it carries `MULTICLASS`).
     public func loadBundled(model: String, modelVersion: Int, modelURL: URL, modelType: String, classes: [String], colors: [String: String] = [:], environment: [String: Any] = [:]) -> (RFModel?, Error?) {
         getConfigDataBackground(modelName: model, modelVersion: modelVersion, apiKey: apiKey, deviceID: deviceID)
 
@@ -169,7 +169,7 @@ public class RoboflowMobile: NSObject {
         
         // Execute Post Request
         URLSession.shared.dataTask(with: request, completionHandler: { data, response, error in
-            warnIfAPIKeyRejected(response: response, data: data)
+            warnIfAPIKeyRejected(response: response, data: data, endpoint: .modelCheckIn)
 
             // Parse Response to String
             guard let data = data else {

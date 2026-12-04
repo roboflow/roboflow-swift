@@ -49,11 +49,20 @@ let url = Bundle.main.url(forResource: "my-model-3", withExtension: "mlmodelc")!
 let (model, error) = rf.loadBundled(model: "my-model", modelVersion: 3, modelURL: url, modelType: "yolov11s", classes: ["widget"])
 ```
 
+For a classification model, also pass the contents of the version's `environment.json` as `environment:`, since it says whether the model is multi-label (`MULTICLASS`).
+
 ### Usage Reporting and API Key Warnings
 
-The SDK reports on-device usage to Roboflow: how many inferences each model ran, how long they took, and the device, app and OS versions. It never sends images or predictions. Reports are batched about once a minute and when the app goes to the background, and are kept on the device until they are sent.
+The SDK reports on-device usage to Roboflow. It never sends images or predictions. Each report covers one model over about a minute and contains:
 
-If Roboflow rejects your API key, the SDK logs a warning (subsystem `com.roboflow.sdk`). Cached and bundled models keep running, but model updates and usage reporting fail until the key is fixed.
+- the model ID and version, model type, number of inferences and their total run time
+- start and end time, and a random ID for the app session
+- a hash of the device identifier (the raw identifier is not sent)
+- the app's bundle ID, version and build, the OS version and the device model
+
+Reports are sent about once a minute and when the app goes to the background or quits. Unsent reports are kept on the device (up to 500, oldest dropped first) and retried with exponential backoff, from 1 minute up to 1 hour. Your API key is not stored with them.
+
+If Roboflow rejects your API key, the SDK logs an error once (subsystem `com.roboflow.sdk`). Cached and bundled models keep running; model updates fail and usage reports wait on the device until the key is fixed.
 
 
 

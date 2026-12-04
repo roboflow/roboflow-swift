@@ -66,7 +66,6 @@ public class RFObjectDetectionModel: RFModel {
     }
     
     //Run image through model and return Detections
-    @available(*, renamed: "detect(image:)")
     override func runDetection(pixelBuffer buffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
         guard let coreMLRequest = self.coreMLRequest else {
             completion(nil, "Model initialization failed.")

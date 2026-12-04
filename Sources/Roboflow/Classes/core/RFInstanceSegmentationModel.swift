@@ -65,7 +65,9 @@ public class RFInstanceSegmentationModel: RFObjectDetectionModel {
             let proto = castDetectResults1.shape.count == 4 ? castDetectResults1 : castDetectResults0
 
             let numMasks = 32
-            let numCls = self.colors.count
+            // Read the class count from the output layout [1, 4 + classes + masks, anchors]:
+            // bundled models may be loaded without a color per class.
+            let numCls = pred.shape[1].intValue - 4 - numMasks
             
             // --- flatten MLMultiArray to Swift [Float] for speed
             let p = pred.dataPointer.bindMemory(to: Float.self,
@@ -118,7 +120,7 @@ public class RFInstanceSegmentationModel: RFObjectDetectionModel {
                     if s > bestScore { bestScore = s; bestCls = k-4 }
                     k &+= 1
                 }
-                guard bestScore >= Float(threshold) else { return }   // prunes most rows quickly
+                guard bestCls >= 0, bestScore >= Float(threshold) else { return }   // prunes most rows quickly
 
                 // ---- collect mask coefficients ----
                 var localCoeff = [Float](repeating: 0, count: numMasks)
@@ -230,7 +232,8 @@ public class RFInstanceSegmentationModel: RFObjectDetectionModel {
                     
                     let keep = keeps[i]
                     
-                    let classname = classes[Int(keep[5])]
+                    let classIndex = Int(keep[5])
+                    let classname = classIndex < classes.count ? classes[classIndex] : String(classIndex)
                     let detection = RFInstanceSegmentationPrediction(x: Float(box.midX) * scaleX, y: Float(box.midY) * scaleY, width: Float(box.width) * scaleX, height: Float(box.height) * scaleY, className: classname, confidence: keep[4], color: hexStringToCGColor(hex: colors[classname] ?? "#ff0000"), box: box, points:polygon)
                     final.append(detection)
                 }
