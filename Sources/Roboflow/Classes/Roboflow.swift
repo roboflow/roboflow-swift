@@ -109,7 +109,7 @@ public class RoboflowMobile: NSObject {
             let modelType = modelInfo["modelType"] as? String,
             let environment = modelInfo["environment"] as? [String: Any] {
             
-            getConfigDataBackground(modelName: model, modelVersion: modelVersion, apiKey: apiKey, deviceID: deviceID)
+            clearCacheIfThePackageIsStale(modelName: model, modelVersion: modelVersion, cachedModelInfo: modelInfo)
             
             let modelObject = getModelClass(modelType: modelType)
             attachUsageReporting(modelObject, modelName: model, modelVersion: modelVersion, modelType: modelType)
@@ -210,6 +210,26 @@ public class RoboflowMobile: NSObject {
         neuralEngine ? "\(modelName)-\(modelVersion)-neural-engine" : "\(modelName)-\(modelVersion)"
     }
 
+    /// The check-in says which package Roboflow serves now. A cached package can differ, for example
+    /// after a re-export adds a Neural Engine package. The next load then downloads the served package.
+    func cachedPackageIsStale(cachedModelInfo: [String: Any], checkIn: [String: Any]) -> Bool {
+        guard let coreMLDict = checkIn["coreml"] as? [String: Any],
+              let servesNeuralEngine = coreMLDict["neuralEngine"] as? Bool else {
+            return false
+        }
+        let cachedNeuralEngine = cachedModelInfo["neuralEngine"] as? Bool ?? false
+        return servesNeuralEngine != cachedNeuralEngine
+    }
+
+    private func clearCacheIfThePackageIsStale(modelName: String, modelVersion: Int, cachedModelInfo: [String: Any]) {
+        let cacheKey = modelCacheKey(modelName: modelName, modelVersion: modelVersion)
+        getConfigData(modelName: modelName, modelVersion: modelVersion, apiKey: apiKey, deviceID: deviceID) { [self] checkIn, _ in
+            if let checkIn = checkIn, cachedPackageIsStale(cachedModelInfo: cachedModelInfo, checkIn: checkIn) {
+                UserDefaults.standard.removeObject(forKey: cacheKey)
+            }
+        }
+    }
+
     private func getConfigDataBackground(modelName: String, modelVersion: Int, apiKey: String, deviceID: String) {
         DispatchQueue.global(qos: .background).async {
             self.getConfigData(modelName: modelName, modelVersion: modelVersion, apiKey: apiKey, deviceID: deviceID, completion: {_,_ in })
@@ -236,6 +256,7 @@ public class RoboflowMobile: NSObject {
             }
             
             let colors = coreMLDict["colors"] as? [String: String]
+            let neuralEngine = coreMLDict["neuralEngine"] as? Bool ?? false
             var classes = coreMLDict["classes"] as? [String]
 
             let environment = coreMLDict["environment"] as? String
@@ -259,7 +280,7 @@ public class RoboflowMobile: NSObject {
                 }
                 
                 if let fetchedModel = fetchedModel {
-                    _ = self.cacheModelInfo(modelName: modelName, modelVersion: modelVersion, colors: colors ?? [:], classes: classes ?? [], name: name, modelType: modelType, compiledModelURL: fetchedModel, environment: environmentDict ?? [:])
+                    _ = self.cacheModelInfo(modelName: modelName, modelVersion: modelVersion, colors: colors ?? [:], classes: classes ?? [], name: name, modelType: modelType, compiledModelURL: fetchedModel, environment: environmentDict ?? [:], neuralEngine: neuralEngine)
                     completion(fetchedModel, nil, name, modelType, colors, classes, environmentDict)
                 } else {
                     completion(nil, error, "", "", nil, nil, nil)
@@ -269,8 +290,9 @@ public class RoboflowMobile: NSObject {
     }
 
 
-    private func cacheModelInfo(modelName: String, modelVersion: Int, colors: [String: String], classes: [String], name: String, modelType: String, compiledModelURL: URL, environment: [String: Any]) -> [String: Any]? {
+    private func cacheModelInfo(modelName: String, modelVersion: Int, colors: [String: String], classes: [String], name: String, modelType: String, compiledModelURL: URL, environment: [String: Any], neuralEngine: Bool) -> [String: Any]? {
         let modelInfo: [String : Any] = [
+            "neuralEngine": neuralEngine,
             "colors": colors,
             "classes": classes,
             "name": name,

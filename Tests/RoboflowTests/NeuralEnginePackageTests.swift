@@ -26,6 +26,33 @@ final class NeuralEnginePackageTests: XCTestCase {
         XCTAssertEqual(neuralEngine.modelCacheKey(modelName: "cars", modelVersion: 3), "cars-3-neural-engine")
     }
 
+    func testCachedPackageIsStaleWhenTheCheckInServesTheOtherPackage() {
+        let rf = RoboflowMobile(apiKey: "key")
+        let cachedDefault: [String: Any] = ["neuralEngine": false]
+        let cachedNeuralEngine: [String: Any] = ["neuralEngine": true]
+        let servesNeuralEngine: [String: Any] = ["coreml": ["neuralEngine": true]]
+        let servesDefault: [String: Any] = ["coreml": ["neuralEngine": false]]
+
+        XCTAssertTrue(rf.cachedPackageIsStale(cachedModelInfo: cachedDefault, checkIn: servesNeuralEngine))
+        XCTAssertTrue(rf.cachedPackageIsStale(cachedModelInfo: cachedNeuralEngine, checkIn: servesDefault))
+        XCTAssertFalse(rf.cachedPackageIsStale(cachedModelInfo: cachedNeuralEngine, checkIn: servesNeuralEngine))
+        XCTAssertFalse(rf.cachedPackageIsStale(cachedModelInfo: cachedDefault, checkIn: servesDefault))
+    }
+
+    func testCachedPackageWithoutAFlagIsTheDefaultPackage() {
+        let rf = RoboflowMobile(apiKey: "key")
+
+        XCTAssertTrue(rf.cachedPackageIsStale(cachedModelInfo: [:], checkIn: ["coreml": ["neuralEngine": true]]))
+        XCTAssertFalse(rf.cachedPackageIsStale(cachedModelInfo: [:], checkIn: ["coreml": ["neuralEngine": false]]))
+    }
+
+    func testCheckInThatDoesNotSayWhichPackageKeepsTheCache() {
+        let rf = RoboflowMobile(apiKey: "key")
+
+        XCTAssertFalse(rf.cachedPackageIsStale(cachedModelInfo: ["neuralEngine": false], checkIn: ["coreml": ["model": "url"]]))
+        XCTAssertFalse(rf.cachedPackageIsStale(cachedModelInfo: ["neuralEngine": false], checkIn: [:]))
+    }
+
     func testClearModelCacheRemovesBothPackages() {
         let rf = RoboflowMobile(apiKey: "key")
         for key in ["cars-3", "cars-3-neural-engine"] {

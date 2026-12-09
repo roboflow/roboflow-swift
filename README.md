@@ -50,7 +50,7 @@ A Neural Engine package exported before December 2026 gives wrong detections on 
 let rf = RoboflowMobile(apiKey: API_KEY, useNeuralEnginePackage: false)
 ```
 
-Each package has its own cache entry, so a change of this option downloads the other package once.
+Each package has its own cache entry, so a change of this option downloads the other package once. The model check-in also says which package Roboflow serves. If it differs from the cached package, for example after a re-export, the next load downloads the served package.
 
 ### Shipping a Model Inside Your App
 
