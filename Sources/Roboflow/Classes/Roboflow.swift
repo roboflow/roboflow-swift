@@ -17,12 +17,18 @@ public class RoboflowMobile: NSObject {
     var usageReporter: UsageReporter = .shared
     private var retries = 2
     private var apiURL: String!
+    private var useNeuralEnginePackage = true
 
-    //Initalize the SDK with the user's authorization key
-    public init (apiKey: String, apiURL: String = "https://api.roboflow.com") {
+    /// Initialize the SDK with the user's authorization key.
+    ///
+    /// `useNeuralEnginePackage` asks Roboflow for the Core ML package made for the Neural Engine, where one exists.
+    /// It runs faster on the Neural Engine. Set it to `false` to use the default package: a Neural Engine package
+    /// exported before December 2026 gives wrong detections on the iPhone 15 Pro, 16 Pro, 17 and 17 Pro.
+    public init (apiKey: String, apiURL: String = "https://api.roboflow.com", useNeuralEnginePackage: Bool = true) {
         super.init()
         self.apiKey = apiKey
         self.apiURL = apiURL
+        self.useNeuralEnginePackage = useNeuralEnginePackage
         
         //Generate a unique device ID
         #if os(iOS) || os(macOS)
@@ -160,10 +166,10 @@ public class RoboflowMobile: NSObject {
     
     func getConfigData(modelName: String, modelVersion: Int, apiKey: String, deviceID: String, completion: @escaping (([String: Any]?, Error?) -> Void)) {
         let bundleIdentifier = Bundle.main.bundleIdentifier ?? "nobundle"
-        guard let apiURL = URL(string: self.apiURL) else {
+        guard let url = checkInURL(modelName: modelName, modelVersion: modelVersion, deviceID: deviceID, bundle: bundleIdentifier) else {
             return completion(nil, ModelLoadError())
         }
-        var request = URLRequest(url: URL(string: "\(String(describing: apiURL))/coreml/\(modelName)/\(String(modelVersion))?api_key=\(apiKey)&device=\(deviceID)&bundle=\(bundleIdentifier)")!,timeoutInterval: Double.infinity)
+        var request = URLRequest(url: url, timeoutInterval: Double.infinity)
         request.addValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpMethod = "GET"
         
@@ -188,6 +194,22 @@ public class RoboflowMobile: NSObject {
         }).resume()
     }
     
+    func checkInURL(modelName: String, modelVersion: Int, deviceID: String, bundle: String) -> URL? {
+        guard let apiURL = URL(string: self.apiURL) else {
+            return nil
+        }
+        let packageQuery = useNeuralEnginePackage ? "&neural_engine=true" : ""
+        return URL(string: "\(apiURL)/coreml/\(modelName)/\(modelVersion)?api_key=\(apiKey!)&device=\(deviceID)&bundle=\(bundle)\(packageQuery)")
+    }
+
+    func modelCacheKey(modelName: String, modelVersion: Int) -> String {
+        Self.modelCacheKey(modelName: modelName, modelVersion: modelVersion, neuralEngine: useNeuralEnginePackage)
+    }
+
+    private static func modelCacheKey(modelName: String, modelVersion: Int, neuralEngine: Bool) -> String {
+        neuralEngine ? "\(modelName)-\(modelVersion)-neural-engine" : "\(modelName)-\(modelVersion)"
+    }
+
     private func getConfigDataBackground(modelName: String, modelVersion: Int, apiKey: String, deviceID: String) {
         DispatchQueue.global(qos: .background).async {
             self.getConfigData(modelName: modelName, modelVersion: modelVersion, apiKey: apiKey, deviceID: deviceID, completion: {_,_ in })
@@ -230,7 +252,7 @@ public class RoboflowMobile: NSObject {
             }
             
             //Download the model from the link in the API response
-            self.downloadModelFile(modelName: "\(modelName)-\(modelVersion).mlmodel", modelVersion: modelVersion, modelURL: modelURL) { fetchedModel, error in
+            self.downloadModelFile(modelName: "\(self.modelCacheKey(modelName: modelName, modelVersion: modelVersion)).mlmodel", modelVersion: modelVersion, modelURL: modelURL) { fetchedModel, error in
                 if let error = error {
                     completion(nil, error, "", "", nil, nil, nil)
                     return
@@ -259,7 +281,7 @@ public class RoboflowMobile: NSObject {
         
         do {
             let encodedData = try NSKeyedArchiver.archivedData(withRootObject: modelInfo, requiringSecureCoding: true)
-            UserDefaults.standard.set(encodedData, forKey: "\(modelName)-\(modelVersion)")
+            UserDefaults.standard.set(encodedData, forKey: modelCacheKey(modelName: modelName, modelVersion: modelVersion))
             return modelInfo
         } catch {
             print("Error while caching model info: \(error.localizedDescription)")
@@ -269,7 +291,7 @@ public class RoboflowMobile: NSObject {
         
     private func loadModelCache(modelName: String, modelVersion: Int) -> [String: Any]? {
         do {
-            if let modelInfoData = UserDefaults.standard.data(forKey: "\(modelName)-\(modelVersion)") {
+            if let modelInfoData = UserDefaults.standard.data(forKey: modelCacheKey(modelName: modelName, modelVersion: modelVersion)) {
                 let decodedData = try NSKeyedUnarchiver.unarchivedObject(ofClasses: [NSDictionary.self, NSString.self, NSArray.self, NSNumber.self], from: modelInfoData) as? [String: Any]
                 return decodedData
             }
@@ -280,7 +302,9 @@ public class RoboflowMobile: NSObject {
     }
 
     public func clearModelCache(modelName: String, modelVersion: Int) {
-        UserDefaults.standard.removeObject(forKey: "\(modelName)-\(modelVersion)")
+        for neuralEngine in [false, true] {
+            UserDefaults.standard.removeObject(forKey: Self.modelCacheKey(modelName: modelName, modelVersion: modelVersion, neuralEngine: neuralEngine))
+        }
     }
     
     //Download the model link with the provided URL from the Roboflow API
