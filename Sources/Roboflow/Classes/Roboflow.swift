@@ -23,7 +23,7 @@ public class RoboflowMobile: NSObject {
     ///
     /// `useNeuralEnginePackage` asks Roboflow for the Core ML package made for the Neural Engine, where one exists.
     /// It runs faster on the Neural Engine. Set it to `false` to use the default package: a Neural Engine package
-    /// exported before December 2026 gives wrong detections on the iPhone 15 Pro, 16 Pro, 17 and 17 Pro.
+    /// exported before December 2026 gives wrong detections on the iPhone 14 Pro Max, 15 Pro, 16 Pro, 17 and 17 Pro.
     public init (apiKey: String, apiURL: String = "https://api.roboflow.com", useNeuralEnginePackage: Bool = true) {
         super.init()
         self.apiKey = apiKey

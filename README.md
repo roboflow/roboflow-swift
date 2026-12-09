@@ -44,7 +44,7 @@ rf.load(model: model, modelVersion: modelVersion) { [self] model, error, modelNa
 
 For an RF-DETR model, the SDK asks Roboflow for the Core ML package made for the Neural Engine. This package runs faster on the Neural Engine. A model without this package gets the default package.
 
-A Neural Engine package exported before December 2026 gives wrong detections on the iPhone 15 Pro, 16 Pro, 17 and 17 Pro. To use the default package, initialize the SDK with `useNeuralEnginePackage: false`:
+A Neural Engine package exported before December 2026 gives wrong detections on the iPhone 14 Pro Max, 15 Pro, 16 Pro, 17 and 17 Pro. To use the default package, initialize the SDK with `useNeuralEnginePackage: false`:
 
 ```
 let rf = RoboflowMobile(apiKey: API_KEY, useNeuralEnginePackage: false)
