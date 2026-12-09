@@ -40,6 +40,18 @@ rf.load(model: model, modelVersion: modelVersion) { [self] model, error, modelNa
 }
 ```
 
+### Neural Engine Package
+
+For an RF-DETR model, the SDK asks Roboflow for the Core ML package made for the Neural Engine. This package runs faster on the Neural Engine. A model without this package gets the default package.
+
+A Neural Engine package exported before December 2026 gives wrong detections on the iPhone 14 Pro Max, 15 Pro, 16 Pro, 17 and 17 Pro. To use the default package, initialize the SDK with `useNeuralEnginePackage: false`:
+
+```
+let rf = RoboflowMobile(apiKey: API_KEY, useNeuralEnginePackage: false)
+```
+
+Each package has its own cache entry, so a change of this option downloads the other package once. The model check-in also says which package Roboflow serves. If it differs from the cached package, for example after a re-export, the next load downloads the served package.
+
 ### Shipping a Model Inside Your App
 
 If your app bundles the CoreML model instead of downloading it, load it with `loadBundled`. Pass the Roboflow model ID and version the file came from, so usage is attributed to the right model.
