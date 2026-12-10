@@ -122,7 +122,7 @@ public class RFClassificationModel: RFModel {
                 }
             } else {
                 // Unknown output type - log and continue with empty predictions
-                print("Unknown output type: \(output.type)")
+                rfLog("Unknown output type: \(output.type)")
             }
             
             // Sort by confidence (highest first) - cast to RFClassificationPrediction since that's what we create

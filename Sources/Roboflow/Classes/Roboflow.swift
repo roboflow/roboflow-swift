@@ -16,7 +16,7 @@ public class RoboflowMobile: NSObject {
     var deviceID: String!
     var usageReporter: UsageReporter = .shared
     private var retries = 2
-    private var apiURL: String!
+    var apiURL: String!
 
     //Initalize the SDK with the user's authorization key
     public init (apiKey: String, apiURL: String = "https://api.roboflow.com") {
@@ -44,6 +44,22 @@ public class RoboflowMobile: NSObject {
     private func attachUsageReporting(_ modelObject: RFModel, modelName: String, modelVersion: Int, modelType: String) {
         modelObject.usageReporter = usageReporter
         modelObject.usageContext = UsageContext(apiKey: apiKey, apiURL: apiURL, deviceID: deviceID, resourceId: "\(modelName)/\(modelVersion)", modelType: modelType)
+    }
+
+    public func enableDeviceTelemetry() {
+        DeviceTelemetry.shared.enable(apiKey: apiKey, apiURL: apiURL, installID: deviceID)
+    }
+
+    public func disableDeviceTelemetry() {
+        DeviceTelemetry.shared.disable()
+    }
+
+    public static func log(_ message: String, level: RFLogLevel = .info) {
+        DeviceTelemetry.shared.log(message, level: level, service: DeviceTelemetry.appService)
+    }
+
+    public static func reportError(_ error: Error, context: [String: String] = [:]) {
+        DeviceTelemetry.shared.reportError(error, context: context)
     }
 
     /// Load a CoreML model that ships inside the app instead of downloading it from Roboflow.
@@ -124,6 +140,7 @@ public class RoboflowMobile: NSObject {
             retries -= 1
             getModelData(modelName: model, modelVersion: modelVersion, apiKey: apiKey, deviceID: deviceID) { [self] fetchedModel, error, modelName, modelType, colors, classes, environment in
                 if let err = error {
+                    DeviceTelemetry.shared.reportError(err, context: ["kind": "model_load", "model": "\(model)/\(modelVersion)"])
                     completion(nil, err, "", "")
                 } else if let fetchedModel = fetchedModel {
                     let modelObject = getModelClass(modelType: modelType)
@@ -135,7 +152,8 @@ public class RoboflowMobile: NSObject {
                 }
             }
         } else {
-            print("Error Loading Model. Check your API_KEY, project name, and version along with your network connection.")
+            rfLog("Error Loading Model. Check your API_KEY, project name, and version along with your network connection.", level: .error)
+            DeviceTelemetry.shared.reportError(ModelLoadError(), context: ["kind": "model_load", "model": "\(model)/\(modelVersion)"])
             completion(nil, ModelLoadError(), "", "")
         }
     }
@@ -262,7 +280,7 @@ public class RoboflowMobile: NSObject {
             UserDefaults.standard.set(encodedData, forKey: "\(modelName)-\(modelVersion)")
             return modelInfo
         } catch {
-            print("Error while caching model info: \(error.localizedDescription)")
+            rfLog("Error while caching model info: \(error.localizedDescription)", level: .error)
             return nil
         }
     }
@@ -274,7 +292,7 @@ public class RoboflowMobile: NSObject {
                 return decodedData
             }
         } catch {
-            print("Error unarchiving data: \(error.localizedDescription)")
+            rfLog("Error unarchiving data: \(error.localizedDescription)", level: .error)
         }
         return nil
     }
@@ -338,7 +356,7 @@ public class RoboflowMobile: NSObject {
                     
                     completion(savedURL, nil)
                 } catch {
-                    print("Model compilation/processing error: \(error.localizedDescription)")
+                    rfLog("Model compilation/processing error: \(error.localizedDescription)", level: .error)
                     completion(nil, error)
                 }
             } else {

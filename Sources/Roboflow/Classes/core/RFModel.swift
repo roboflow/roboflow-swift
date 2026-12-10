@@ -67,8 +67,12 @@ public class RFModel: NSObject {
     public func detect(pixelBuffer: CVPixelBuffer, completion: @escaping (([RFPrediction]?, Error?) -> Void)) {
         let start = Date()
         runDetection(pixelBuffer: pixelBuffer) { [weak self] predictions, error in
-            if error == nil, let self = self, let context = self.usageContext {
-                self.usageReporter?.record(apiKey: context.apiKey, apiURL: context.apiURL, deviceID: context.deviceID, resourceId: context.resourceId, modelType: context.modelType, executionDuration: Date().timeIntervalSince(start))
+            if let self = self, let context = self.usageContext {
+                let duration = Date().timeIntervalSince(start)
+                if error == nil {
+                    self.usageReporter?.record(apiKey: context.apiKey, apiURL: context.apiURL, deviceID: context.deviceID, resourceId: context.resourceId, modelType: context.modelType, executionDuration: duration)
+                }
+                DeviceTelemetry.shared.recordDetection(resourceId: context.resourceId, modelType: context.modelType, duration: duration, pixelBuffer: pixelBuffer, error: error)
             }
             completion(predictions, error)
         }

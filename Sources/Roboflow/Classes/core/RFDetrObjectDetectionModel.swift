@@ -47,7 +47,7 @@ public class RFDetrObjectDetectionModel: RFObjectDetectionModel {
                     request.imageCropAndScaleOption = .scaleFill
                     coreMLRequest = request
                 } catch {
-                    print("Error to initialize RFDetr model: \(error)")
+                    rfLog("Error to initialize RFDetr model: \(error)", level: .error)
                 }
             } else {
                 return UnsupportedOSError()

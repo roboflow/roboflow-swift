@@ -42,7 +42,7 @@ public class RFYoloLiteObjectDetectionModel: RFObjectDetectionModel {
                     request.imageCropAndScaleOption = .scaleFill
                     coreMLRequest = request
                 } catch {
-                    print("Error to initialize YOLOLite model: \(error)")
+                    rfLog("Error to initialize YOLOLite model: \(error)", level: .error)
                 }
             } else {
                 return UnsupportedOSError()

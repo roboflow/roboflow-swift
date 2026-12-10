@@ -43,7 +43,7 @@ extension RoboflowMobile {
                 }
 
             } catch {
-                print(error.localizedDescription)
+                rfLog(error.localizedDescription, level: .error)
                 completion(UploadResult.Error)
             }
         }.resume()

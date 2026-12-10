@@ -169,13 +169,13 @@ public class ZipExtractor {
                 #endif
             } else {
                 // Unknown compression method - skip file
-                print("Warning: Unsupported compression method \(compressionMethod) for file \(filename)")
+                rfLog("Warning: Unsupported compression method \(compressionMethod) for file \(filename)", level: .warning)
                 return false
             }
             
             return true
         } catch {
-            print("Error extracting file \(filename): \(error)")
+            rfLog("Error extracting file \(filename): \(error)", level: .error)
             return false
         }
     }
@@ -263,7 +263,7 @@ public class ZipExtractor {
                 guard zlibDecompressedSize > 0 && zlibDecompressedSize <= expectedSize else {
                     // If all decompression attempts fail, create empty placeholder
                     // This prevents complete failure while allowing partial extraction
-                    print("Warning: Could not decompress deflate data, creating empty placeholder")
+                    rfLog("Warning: Could not decompress deflate data, creating empty placeholder", level: .warning)
                     return Data() // Return empty data as placeholder
                 }
                 
