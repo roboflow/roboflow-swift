@@ -53,7 +53,7 @@ For a classification model, also pass the contents of the version's `environment
 
 ### Usage Reporting and API Key Warnings
 
-The SDK reports on-device usage to Roboflow. It never sends images or predictions. Each report covers one model over about a minute and contains:
+The SDK reports on-device usage to Roboflow. Usage reports never contain images or predictions. Each report covers one model over about a minute and contains:
 
 - the model ID and version, model type, number of inferences and their total run time
 - start and end time, and a random ID for the app session
@@ -63,6 +63,31 @@ The SDK reports on-device usage to Roboflow. It never sends images or prediction
 Reports are sent about once a minute and when the app goes to the background or quits. Unsent reports are kept on the device (up to 500, oldest dropped first) and retried with exponential backoff, from 1 minute up to 1 hour. Your API key is not stored with them.
 
 If Roboflow rejects your API key, the SDK logs an error once (subsystem `com.roboflow.sdk`). Cached and bundled models keep running; model updates fail and usage reports wait on the device until the key is fixed.
+
+### Device Telemetry (opt-in)
+
+Device telemetry is off by default. Turn it on to show this device on your workspace's **Devices** page:
+
+```swift
+let rf = RoboflowMobile(apiKey: "API_KEY")
+rf.enableDeviceTelemetry()
+
+RoboflowMobile.log("Checkout camera started")
+RoboflowMobile.reportError(error, context: ["screen": "checkout"])
+```
+
+The first time an app calls `enableDeviceTelemetry()` on a device, the device registers itself with the workspace. Nobody has to provision it first. These devices are view-only on Roboflow: Apple doesn't allow apps to download new code, so they can't be configured, restarted or redeployed from the dashboard. Registration needs an API key for a workspace with full device access. If Roboflow refuses it, the SDK logs a warning once and stops reporting. Roboflow removes a device that hasn't reported for 30 days.
+
+While the app is in the foreground, the device sends:
+
+- **online status:** every 30 seconds
+- **resource usage:** the app's CPU and memory, device memory and disk, thermal state, low power mode, and battery level on iOS; every 60 seconds
+- **logs:** the SDK's own messages and anything passed to `RoboflowMobile.log`; every 10 seconds
+- **events:** model load failures, detection errors (at most one a minute per error), `RoboflowMobile.reportError`, uncaught Objective-C exceptions, and crash and hang reports from MetricKit. Exceptions and crashes are sent the next time the app runs.
+- **throughput:** frames per second and mean latency for each loaded model; every 15 seconds
+- **frames:** a JPEG, at most 640 px on its longest side, of the latest frame each model ran on; every 60 seconds, and every 2 seconds while someone has live sample open on the Devices page (for at most 5 minutes per request)
+
+When the app goes to the background, the device reports itself offline. Logs not yet sent are kept until the next launch. `disableDeviceTelemetry()` stops reporting and drops anything not yet sent.
 
 
 

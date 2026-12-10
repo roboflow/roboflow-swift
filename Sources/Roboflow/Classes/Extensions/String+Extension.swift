@@ -13,7 +13,7 @@ extension String: @retroactive Error {
             do {
                 return try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any]
             } catch {
-                print(error.localizedDescription)
+                rfLog(error.localizedDescription, level: .error)
             }
         }
         return nil

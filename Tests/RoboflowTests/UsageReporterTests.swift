@@ -4,6 +4,7 @@ import CoreVideo
 
 final class StubURLProtocol: URLProtocol {
     static var handler: ((URLRequest, Data) -> (status: Int, delay: TimeInterval))?
+    static var responseBody: ((URLRequest) -> Data)?
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -25,7 +26,7 @@ final class StubURLProtocol: URLProtocol {
         DispatchQueue.global().asyncAfter(deadline: .now() + delay) {
             let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!
             self.client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            self.client?.urlProtocol(self, didLoad: Data("{}".utf8))
+            self.client?.urlProtocol(self, didLoad: StubURLProtocol.responseBody?(self.request) ?? Data("{}".utf8))
             self.client?.urlProtocolDidFinishLoading(self)
         }
     }
@@ -64,6 +65,7 @@ final class UsageReporterTests: XCTestCase {
 
     override func tearDown() {
         StubURLProtocol.handler = nil
+        StubURLProtocol.responseBody = nil
         defaults.removePersistentDomain(forName: suiteName)
     }
 

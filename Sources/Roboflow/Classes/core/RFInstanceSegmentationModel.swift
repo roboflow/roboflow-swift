@@ -203,7 +203,7 @@ public class RFInstanceSegmentationModel: RFObjectDetectionModel {
                     do {
                         polys = try MaskUtils.maskToPolygons(m: flatMask, width: roiW, h: roiH)
                     } catch {
-                        print(error)
+                        rfLog(error, level: .error)
                     }
                     
                     // Select largest contour: If multiple contours exist, picks the one with the most points
